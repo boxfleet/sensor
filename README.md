@@ -117,4 +117,4 @@ If the receiver is away, the sensor keeps up to 20,000 records, tries again, and
 
 ## License
 
-[Apache-2.0](LICENSE). This project is not part of Strands Box and has no link to its maintainers.
+[Apache-2.0](LICENSE). This project is not part of Strands Box.
