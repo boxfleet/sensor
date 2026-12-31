@@ -36,7 +36,11 @@ Eight cases gave the expected result in 20 of 20 runs, in Docker and in Kubernet
 
 The sensor is a DaemonSet with one pod on each node. It needs no kernel rights and no Kubernetes API access. It reads Tetragon's event file through a read-only mount. Tetragon needs `SYS_ADMIN` and `SYS_PTRACE`, so a cluster administrator must install it.
 
-1. Build the image from `sensor/` as `box-sensor:latest`, and make it available to the nodes.
+1. Build the image and make it available to the nodes. Set `VERSION` to the release tag or commit you want `-version` to print.
+   ```bash
+   docker build --build-arg VERSION=v1.2.3 -t box-sensor:latest sensor/
+   docker run --rm box-sensor:latest -version
+   ```
 2. Install Tetragon v1.8.0 with `deploy/tetragon-values.yaml`:
    ```bash
    helm install tetragon tetragon --repo https://helm.cilium.io --version 1.8.0 -n kube-system -f deploy/tetragon-values.yaml
@@ -50,6 +54,7 @@ Pass these flags to `box-sensor` (defaults match `sensor/main.go`):
 
 | Flag | Default | Meaning |
 | --- | --- | --- |
+| `-version` | `false` | Print the build version and exit. Without `VERSION`, print the Git commit (or `devel` if unavailable) and Go version. |
 | `-events` | `/var/log/tetragon/tetragon.log` | Tetragon's JSON event file |
 | `-tetragon-metrics` | `http://127.0.0.1:2112/metrics` | Tetragon's metrics address |
 | `-hub` | empty (stdout) | Base address of an OTLP receiver, for example `http://hub:4318`. When empty, writes JSON lines to stdout. |
