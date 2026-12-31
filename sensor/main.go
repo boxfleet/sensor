@@ -4,10 +4,12 @@ package main
 import (
 	"context"
 	"flag"
+	"fmt"
 	"log"
 	"net/http"
 	"os"
 	"os/signal"
+	"runtime/debug"
 	"strings"
 	"sync"
 	"syscall"
@@ -24,8 +26,27 @@ type settings struct {
 	healthEvery time.Duration
 }
 
+// The Docker build sets version with the linker's -X flag.
+var version string
+
+func sensorVersion(version string, info *debug.BuildInfo) string {
+	if version != "" {
+		return version
+	}
+	if info == nil {
+		return "devel"
+	}
+	for _, setting := range info.Settings {
+		if setting.Key == "vcs.revision" && setting.Value != "" {
+			return setting.Value + " (" + info.GoVersion + ")"
+		}
+	}
+	return "devel (" + info.GoVersion + ")"
+}
+
 func main() {
 	var s settings
+	showVersion := flag.Bool("version", false, "print the sensor version and exit")
 	flag.StringVar(&s.events, "events", "/var/log/tetragon/tetragon.log", "Tetragon's JSON event file")
 	flag.StringVar(&s.metrics, "tetragon-metrics", "http://127.0.0.1:2112/metrics", "Tetragon's metrics address")
 	flag.StringVar(&s.hub, "hub", "", "base address of an OTLP receiver, for example http://hub:4318 (default: JSON lines on stdout)")
@@ -34,6 +55,11 @@ func main() {
 	flag.DurationVar(&s.reportEvery, "report-every", 10*time.Second, "time between updates of an open connection")
 	flag.DurationVar(&s.healthEvery, "health-every", 30*time.Second, "time between health records")
 	flag.Parse()
+	if *showVersion {
+		info, _ := debug.ReadBuildInfo()
+		fmt.Println(sensorVersion(version, info))
+		return
+	}
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
